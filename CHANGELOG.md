@@ -10,6 +10,8 @@ section is empty or its compare link at the bottom is missing.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-25
+
 ### Fixed
 
 - The undo file now restores expandable, multi-line and untyped values with their original type. If another
@@ -151,7 +153,8 @@ section is empty or its compare link at the bottom is missing.
   for admin rights on its own. It keeps the elevated window open on both success and error, runs on
   Windows 10 and Windows 11, and depends on nothing outside Windows.
 
-[Unreleased]: https://github.com/vadyaravadim/gamedvr-fso-disabler/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/vadyaravadim/gamedvr-fso-disabler/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/vadyaravadim/gamedvr-fso-disabler/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/vadyaravadim/gamedvr-fso-disabler/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/vadyaravadim/gamedvr-fso-disabler/compare/v1.0.3...v1.1.0
 [1.0.3]: https://github.com/vadyaravadim/gamedvr-fso-disabler/compare/v1.0.2...v1.0.3
