@@ -173,7 +173,7 @@ After signing back in:
 
 ## Reverting
 
-Double-click the `gamedvr_fso_undo_*.reg` file saved next to the script, confirm the merge, then sign out and back in. It restores the previous state of every value and deletes the ones that didn't exist before (like the `AllowGameDVR` policy on a default system). The rare exception is an unusual value type left by another tool: `REG_EXPAND_SZ`, for example, comes back as plain text.
+Double-click the `gamedvr_fso_undo_*.reg` file saved next to the script, confirm the merge, then sign out and back in. It restores the previous state of every value and deletes the ones that didn't exist before (like the `AllowGameDVR` policy on a default system). Up to v1.2.0 there were rare exceptions: a value another tool had left as `REG_EXPAND_SZ` came back as plain text, and a `REG_NONE` value came back as binary. Later versions restore both types.
 
 Ran the script several times? A run that finds nothing to change writes no undo file. If several runs did change values (something re-enabled them in between), apply their undo files newest-to-oldest — only the oldest holds the original state.
 
