@@ -238,7 +238,7 @@ Apply the undo files first if you want the old values back (see [Reverting](#rev
 - [Timer Resolution Utility](https://github.com/vadyaravadim/timer-resolution-utility) — set 0.5 ms timer resolution, disable dynamic tick, un-force HPET — with a built-in Sleep(1) benchmark
 - [Remove Hidden Devices](https://github.com/vadyaravadim/remove-hidden-devices) — remove ghost / hidden devices left behind by unplugged USB sticks, headsets & dongles cluttering Device Manager
 
-Also from the author: [RigPolice Probe](https://github.com/vadyaravadim/rigpolice-probe) (beta) reads your BIOS settings and sensors from Windows and compares two snapshots. It is checked on one MSI board so far, so reports from other boards help.
+Also from the author: [RigPolice Probe](https://github.com/vadyaravadim/rigpolice-probe) reads your BIOS settings and sensors from Windows and compares two snapshots. It is checked on one MSI board so far, so reports from other boards help.
 
 Same idea across the series: one transparent PowerShell script, no binaries, you see exactly what changes.
 
