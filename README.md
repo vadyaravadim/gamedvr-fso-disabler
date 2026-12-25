@@ -2,10 +2,10 @@
 
 # GameDVR & Fullscreen Optimizations Disabler
 
-**Disable Game DVR. Kill Fullscreen Optimizations. One command.**
+**Disable Fullscreen Optimizations globally and turn off Game DVR. One command.**
 
-An open-source PowerShell script that **disables Game DVR / Xbox Game Bar capture** and **Fullscreen Optimizations (FSO)** on Windows 10/11 — two features tweak guides blame for stutter and Game Bar pop-ups mid-game.
-Zero install. Zero dependencies. Built-in `.reg` undo.
+An open-source PowerShell script for Windows 10/11 players who would rather not tick "Disable fullscreen optimizations" on every game's `.exe`. It writes account-wide registry values meant to turn **Fullscreen Optimizations (FSO)** off, though some games ignore them, and it turns off **Game DVR / Xbox Game Bar capture**.
+Nothing to install, no dependencies. A `.reg` undo file is saved first. [See what a run prints](#before--after). We have not measured the effect on FPS, stutter or input lag.
 
 [![ci](https://img.shields.io/github/actions/workflow/status/vadyaravadim/gamedvr-fso-disabler/ci.yml?label=ci&logo=powershell)](https://github.com/vadyaravadim/gamedvr-fso-disabler/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -74,7 +74,7 @@ Calling `.\gamedvr-fso-disabler.ps1` directly only works if your execution polic
 
 1. **Backs up** the previous state of every value it touches to a timestamped `gamedvr_fso_undo_*.reg` file next to the script — **before** changing anything
 2. **Disables Game DVR / Game Bar capture** — the machine-wide `AllowGameDVR` policy (the same value gpedit sets) plus the per-user capture toggles
-3. **Disables Fullscreen Optimizations** globally via the `GameConfigStore` FSE values — games get classic fullscreen-exclusive behavior
+3. **Disables Fullscreen Optimizations** globally via the `GameConfigStore` FSE values. A game can still ignore them: see [the FAQ](#can-i-disable-fullscreen-optimizations-globally-for-all-games)
 
 Rollback = double-click the undo file, then sign out/in. Nothing else is touched — Game Mode, Game Bar hotkeys, and encoding settings stay as they are.
 
@@ -131,7 +131,7 @@ Useful? A star on GitHub helps others find it: https://github.com/vadyaravadim/g
 
 | Key | Value | After | What it controls |
 |-----|-------|-------|------------------|
-| `HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR` | `AllowGameDVR` | **0** | Windows Game Recording and Broadcasting policy — the documented machine-wide kill switch (what gpedit sets) |
+| `HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR` | `AllowGameDVR` | **0** | Windows Game Recording and Broadcasting policy for the whole PC (what gpedit sets), documented for Pro, Enterprise, Education and IoT Enterprise |
 | `HKCU\...\CurrentVersion\GameDVR` | `AppCaptureEnabled` | **0** | Game Bar capture: recording, screenshots, broadcast |
 | `HKCU\...\CurrentVersion\GameDVR` | `HistoricalCaptureEnabled` | **0** | Background recording ("Record what happened") |
 | `HKCU\System\GameConfigStore` | `GameDVR_Enabled` | **0** | Game DVR per-user toggle |
@@ -140,19 +140,18 @@ Useful? A star on GitHub helps others find it: https://github.com/vadyaravadim/g
 | `HKCU\System\GameConfigStore` | `GameDVR_DXGIHonorFSEWindowsCompatible` | **1** | Apply the FSE behavior on the DXGI compatibility path |
 | `HKCU\System\GameConfigStore` | `GameDVR_EFSEFeatureFlags` | **0** | Enhanced fullscreen-exclusive features off |
 
-All values are DWORD. `AllowGameDVR` and the FSE values are the same ones every "disable Game DVR" / "disable fullscreen optimizations" guide has you set by hand — here they're applied in one run, with an undo file first.
+All values are DWORD. `AllowGameDVR` is a [documented Microsoft policy](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-applicationmanagement#allowgamedvr). We found no Microsoft documentation for the `GameConfigStore` values. They come from tweak guides, and the guides differ: some set `GameDVR_FSEBehavior`, which this script leaves alone.
 
 ## The Problem: What Game DVR and FSO Do
 
 **Game DVR** is the recording backend of the Xbox Game Bar. With background recording ("Record what happened") on, it records the game continuously so it can save the last moments on demand. On our Windows 11 machine that was already off (the `[ok]` row in the output above), so check **Settings ▸ Gaming ▸ Captures** before you blame it.
 
-**Fullscreen Optimizations** run fullscreen games in a mode [Microsoft describes](https://devblogs.microsoft.com/directx/demystifying-full-screen-optimizations/) as fullscreen exclusive with a quick way back to desktop composition, so overlays and fast Alt-Tab work. Microsoft says almost all players get the same performance as in fullscreen exclusive; players still report stutter or input lag in some titles, which is what the per-game "Disable fullscreen optimizations" checkbox is for. This script applies that behavior globally instead of exe-by-exe.
+**Fullscreen Optimizations** take a game that asks for fullscreen exclusive and run it in what [Microsoft calls](https://devblogs.microsoft.com/directx/demystifying-full-screen-optimizations/) "a highly optimized borderless windowed format", so overlays and fast Alt-Tab work. Microsoft says almost all users get the same performance as in fullscreen exclusive. Its post also covers what to do about "performance regression or input lag": turn the feature off for that game. This script uses account-wide registry values instead of going exe by exe.
 
 **What people turn them off for:**
 
-- Frame drops or stutter that disappear when Game Bar capture is off
-- "You can't record right now" / Game Bar overlay popping up mid-game
-- Input lag or broken frame pacing in games that behave better in true fullscreen
+- Frame drops or stutter that tweak guides blame on Game Bar capture
+- Input lag or frame pacing problems that guides blame on Fullscreen Optimizations
 
 We have not measured the effect of either on frame times yet. Turn them off, compare your own frame-time graph, and undo if nothing changed.
 
@@ -168,13 +167,13 @@ We have not measured the effect of either on frame times yet. Turn them off, com
 
 After signing back in:
 
-- Press **Win+G** → the capture widget is disabled (Game Bar itself still opens; capture is dead)
-- **Settings ▸ Gaming ▸ Captures** → "Record what happened" is off and greyed out by policy
-- Or run the script with `-Status` (no admin rights needed): all eight values should show `[ok]`.
+- Run the script with `-Status` (no admin rights needed): all eight values should show `[ok]`.
+- **Settings ▸ Gaming ▸ Captures**: "Record what happened" should be off.
+- Press **Win+G**: Game Bar itself still opens. Only its capture is turned off.
 
 ## Reverting
 
-Double-click the `gamedvr_fso_undo_*.reg` file saved next to the script, confirm the merge, then sign out and back in. It restores the exact previous state of every value — including deleting values that didn't exist before (like the `AllowGameDVR` policy on a default system).
+Double-click the `gamedvr_fso_undo_*.reg` file saved next to the script, confirm the merge, then sign out and back in. It restores the previous state of every value and deletes the ones that didn't exist before (like the `AllowGameDVR` policy on a default system). Up to v1.2.0 there were rare exceptions: a value another tool had left as `REG_EXPAND_SZ` came back as plain text, and a `REG_NONE` value came back as binary. Later versions restore both types.
 
 Ran the script several times? A run that finds nothing to change writes no undo file. If several runs did change values (something re-enabled them in between), apply their undo files newest-to-oldest — only the oldest holds the original state.
 
@@ -182,39 +181,46 @@ Ran the script several times? A run that finds nothing to change writes no undo 
 
 ### What is Game DVR?
 
-Game DVR is the recording backend of the **Xbox Game Bar** — it powers background recording ("Record what happened"), clips, and screenshots. Background recording is the part that runs while you play: it records continuously so it can save what just happened. On our Windows 11 machine it was off already.
+Game DVR is the recording backend of the **Xbox Game Bar**. It powers background recording ("Record what happened"), clips, and screenshots.
 
 ### Does disabling Game DVR increase FPS?
 
-We have not measured it. Turning Game DVR off stops background recording if it was running; on our Windows 11 machine it was off already. It also stops the Game Bar overlay from popping up mid-game.
-
+We have not measured it. Turning Game DVR off stops background recording if it was running; on our Windows 11 machine it was off already.
 ### What are Fullscreen Optimizations in Windows 11?
 
-A Windows feature that runs fullscreen games in a mode Microsoft describes as **fullscreen exclusive** with a quick way back to desktop composition, so overlays, notifications, and Alt-Tab work seamlessly. Microsoft says almost all players get the same performance as in fullscreen exclusive; players report worse frame pacing or input lag in some titles, and those are the ones people set the per-exe "Disable fullscreen optimizations" checkbox for.
+A Windows feature that runs fullscreen exclusive games as an optimized borderless window. The game still believes it is in fullscreen exclusive, and Windows can put overlays on top or switch away quickly. [Microsoft's post](https://devblogs.microsoft.com/directx/demystifying-full-screen-optimizations/) explains how it works.
 
 ### Should I disable Fullscreen Optimizations?
 
-If your games run flawlessly — leave it. Guides recommend disabling FSO when stutter or input lag goes away in true fullscreen; we have not measured it. This script sets it globally; the undo file takes you back in one double-click. On the newest Windows 11 builds (24H2+) Microsoft has been reworking windowed/fullscreen presentation, so whether it changes anything depends on the title and the build — test your own games.
+Only if a game gives you trouble. If your games run flawlessly, leave it on. We have not measured it in any game, so compare the same game before and after. Turning FSO off may have costs: [one guide](https://blog.tempered.to/blog/disable-fullscreen-optimizations) warns about slower Alt-Tab and overlay problems, and the [FsoTuner](https://github.com/Fodi9159/FsoTuner) README says its own FSO-off preset may affect overlays, HDR and color management. The undo file takes you back.
+
+### Can I disable Fullscreen Optimizations globally, for all games?
+
+You can set it for your whole Windows account in the registry, which is what this script does, but not every game follows it. The README of [FsoTuner](https://github.com/Fodi9159/FsoTuner), another FSO tool, says some games ignore the global values entirely. For those, use the per-game checkbox below.
+
+### How do I disable Fullscreen Optimizations for one game?
+
+Use the checkbox built into Windows. Right-click the game's `.exe`, open **Properties ▸ Compatibility**, tick **Disable fullscreen optimizations** and click **OK**. If only one game gives you trouble, this is the better choice and you don't need the script.
 
 ### Is it safe?
 
-Yes. Every value is a documented policy or a standard Settings-app toggle stored in the registry; the script writes a `.reg` undo file with the exact previous state **before** touching anything. Worst case: double-click the undo file, sign out/in, and you're back to stock.
+It's reversible. The script changes only the eight registry values [listed above](#settings-changed), and it writes a `.reg` undo file with their previous state **before** touching anything. `AllowGameDVR` is a documented policy; the `GameConfigStore` values are not documented by Microsoft as far as we could find. If something behaves worse afterwards, double-click the undo file and sign out/in.
 
 ### Does this uninstall or break Xbox Game Bar?
 
-No. The Game Bar app stays installed and Win+G still opens it — only **capture** (recording, screenshots, background DVR) is disabled. Game Mode is untouched too. If you want the app itself gone, that's `winget uninstall "Xbox Game Bar"` territory, not a registry tweak.
+No. The Game Bar app stays installed and Win+G still opens it — only **capture** (recording, screenshots, background DVR) is disabled. Game Mode is untouched too. If you want the app itself gone, this script is the wrong tool: run `Get-AppxPackage Microsoft.XboxGamingOverlay | Remove-AppxPackage` in PowerShell. It removes the app for your account, and the undo file will not bring it back. If a "We can't open this 'ms-gamebar' link" popup appears afterwards, [ms-gamebar-fix](https://github.com/ajw0/ms-gamebar-fix) is built to disable it.
 
 ### How is this different from setting it in gpedit / Settings?
 
-It's the same result: `AllowGameDVR = 0` **is** the gpedit policy ("Enables or disables Windows Game Recording and Broadcasting"), and the other values are what the Settings app writes. The script just applies all eight in one run — including on Windows Home, which has no gpedit — and saves an undo file first.
+The policy part is identical: `AllowGameDVR = 0` **is** the gpedit setting "Enables or disables Windows Game Recording and Broadcasting". In Settings you can turn off background recording under **Gaming ▸ Captures**. The script adds the per-user capture and FSO values in the same run and saves an undo file first. Windows Home has no gpedit. The script writes the same values there, but Microsoft lists this policy only for Pro, Enterprise, Education and IoT Enterprise, and we have no test result from Home.
 
 ### How is this different from debloaters like Win11Debloat or O&O ShutUp10?
 
-Those flip dozens to hundreds of settings at once. This does **one** focused tweak — Game DVR + FSO — transparently, with a per-run undo file. If you only want this fixed, you don't need to audit a debloater's whole checklist.
+Those cover many Windows settings. This does **one** focused tweak, Game DVR + FSO, with a per-run undo file. If you also want to remove apps or change privacy settings, a debloater is the better choice.
 
 ### Do the changes survive a reboot? A Windows update?
 
-Reboots — yes, they're plain registry values. Major Windows feature updates occasionally reset per-user gaming settings; if capture comes back after an update, [run the script again](#running-it-again).
+Reboots: yes, they're plain registry values. A Windows feature update may reset them. Check with `-Status`, and if something changed, [run the script again](#running-it-again).
 
 ### Why does a game still stutter after this?
 

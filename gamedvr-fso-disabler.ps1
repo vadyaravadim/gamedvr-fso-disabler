@@ -165,12 +165,25 @@ function ConvertTo-RawRegPath([string]$Path) {
 
 # .reg text for a value, preserving its original type: a foreign tweaker may
 # have left one of these as REG_SZ / QWORD / binary instead of the expected DWORD.
-function ConvertTo-RegValueText($Value) {
+function ConvertTo-RegValueText($Value, $Kind) {
+    if ($Kind -eq 'ExpandString') { return 'hex(2):' + (([Text.Encoding]::Unicode.GetBytes("$Value`0") | ForEach-Object { '{0:x2}' -f $_ }) -join ',') }
+    if ($Kind -eq 'MultiString')  { return 'hex(7):' + (([Text.Encoding]::Unicode.GetBytes((@($Value | ForEach-Object { "$_`0" }) -join '') + "`0") | ForEach-Object { '{0:x2}' -f $_ }) -join ',') }
+    if ($Kind -eq 'None')         { return 'hex(0):' + (($Value | ForEach-Object { '{0:x2}' -f $_ }) -join ',') }
     if ($Value -is [int])    { return 'dword:{0:x8}' -f $Value }
     if ($Value -is [long])   { return 'hex(b):' + (([BitConverter]::GetBytes($Value) | ForEach-Object { '{0:x2}' -f $_ }) -join ',') }
     if ($Value -is [byte[]]) { return 'hex:' + (($Value | ForEach-Object { '{0:x2}' -f $_ }) -join ',') }
     if ($Value -is [string]) { return '"{0}"' -f ($Value -replace '\\', '\\' -replace '"', '\"') }
     throw "cannot snapshot a value of type $($Value.GetType().Name) into the undo file"
+}
+
+function Read-RegValue([string]$Path, [string]$Name) {
+    $result = [PSCustomObject]@{ Value = $null; Kind = $null }
+    $key = Get-Item -LiteralPath $Path -ErrorAction SilentlyContinue
+    if ($key) {
+        $result.Value = $key.GetValue($Name, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+        if ($null -ne $result.Value) { $result.Kind = $key.GetValueKind($Name) }
+    }
+    $result
 }
 
 $gcs = "$hkcu\System\GameConfigStore"
@@ -191,11 +204,13 @@ $tweaks = @(
 
 Write-Host "Current state -> target:"
 foreach ($t in $tweaks) {
-    $old = (Get-ItemProperty -Path $t.Path -Name $t.Name -ErrorAction SilentlyContinue).($t.Name)
+    $current = Read-RegValue $t.Path $t.Name
+    $old = $current.Value
     # strict [int] check: a foreign REG_SZ '0' compares loosely equal to 0
     # but must still be rewritten as a DWORD
     $ok = ($old -is [int]) -and ($old -eq $t.Value)
     $t | Add-Member NoteProperty Old $old
+    $t | Add-Member NoteProperty Kind $current.Kind
     $t | Add-Member NoteProperty Ok $ok
     # A non-DWORD shows its type: a REG_SZ '0' would otherwise read as '0 -> 0' next to a '->' mark.
     $oldText = if ($null -eq $old) { '(absent)' } elseif ($old -is [int]) { $old } else { "'$old' ($($old.GetType().Name), not DWORD)" }
@@ -235,7 +250,7 @@ foreach ($group in ($tweaks | Group-Object Path)) {
         if ($null -eq $t.Old) {
             [void]$undo.AppendLine(('"{0}"=-' -f $t.Name))                       # value was absent -> delete it
         } else {
-            [void]$undo.AppendLine(('"{0}"={1}' -f $t.Name, (ConvertTo-RegValueText $t.Old)))
+            [void]$undo.AppendLine(('"{0}"={1}' -f $t.Name, (ConvertTo-RegValueText $t.Old $t.Kind)))
         }
     }
     [void]$undo.AppendLine('')

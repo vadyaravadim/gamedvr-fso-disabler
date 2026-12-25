@@ -10,6 +10,13 @@ section is empty or its compare link at the bottom is missing.
 
 ## [Unreleased]
 
+### Fixed
+
+- The undo file now restores expandable, multi-line and untyped values with their original type. If another
+  tweaker had left one of the eight values as expandable text (`REG_EXPAND_SZ`), the undo restored it as
+  plain text with the variables already filled in, a `REG_NONE` value came back as binary, and a multi-line text value (`REG_MULTI_SZ`) stopped the
+  script before it changed anything. Values that were normal numbers or missing were always restored correctly.
+
 ## [1.2.0] - 2026-11-12
 
 ### Added
