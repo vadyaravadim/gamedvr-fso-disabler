@@ -24,7 +24,7 @@
 
 .EXTERNALSCRIPTDEPENDENCIES
 
-.RELEASENOTES https://github.com/vadyaravadim/gamedvr-fso-disabler/blob/main/CHANGELOG.md
+.RELEASENOTES https://github.com/vadyaravadim/gamedvr-fso-disabler/releases
 
 .PRIVATEDATA
 
