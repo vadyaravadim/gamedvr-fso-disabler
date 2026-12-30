@@ -67,6 +67,21 @@ preview leg is not required: it only warns.
   machine's settings; keep new tests that way, contributors run them on their own PCs. Test code stays
   5.1-safe: `Run.bat` and the elevated relaunch always run 5.1.
 
+- **The `live` leg only warns, and `.github/live.ps1` is what it runs here.** On every pull request and push to `main` the
+  pipeline runs that file on the real `windows-2022`, `windows-2025` and `windows-11-arm` images, under Windows PowerShell 5.1
+  and the runner's `pwsh`, with the script run by the same PowerShell. The file seeds the eight values with a state unlike the target -
+  absent, a foreign DWORD, a REG_SZ `'0'`, a QWORD, a REG_EXPAND_SZ, REG_BINARY and a REG_MULTI_SZ - and leaves a key that does not
+  exist to the script, then runs the script from `$env:RUNNER_TEMP` and imports the undo file with `reg.exe`: `-Status` reports every
+  value `->` and changes nothing; the apply exits 0 without an `ERROR:` line, prints the banner once, reports the eight values
+  `->` and then eight `[OK ]` lines with the target values, writes exactly one undo file next to the script, not into the
+  folder it was started from, whose eight lines keep each seeded type, and leaves every value a DWORD at its target with no other
+  value of the three keys changed; a second apply finds nothing to do and writes no second undo file; `-Status` after the apply
+  reports eight `ok` marks and changes nothing; and the import puts every value of the three keys back to the seeded kind and
+  data. Afterwards the file puts the values and keys back as it found them, removes the undo file and checks that nothing appeared
+  in the folder it was started from. It needs an elevated token and exits 1 without it. It never proves the `irm | iex`
+  bootstrap, the self-elevation through UAC, the undo after a sign-out or the effect of the change. It is `continue-on-error`, in no
+  ruleset and not in the release's `needs:`.
+
 ## Release - the tag is the version
 
 Pushing a `vX.Y.Z` tag to a commit of `main` releases that version (`git tag vX.Y.Z <sha>`, then
